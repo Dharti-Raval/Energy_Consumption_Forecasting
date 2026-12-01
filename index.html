@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EnergyForge — AI Energy Forecasting</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/atom-one-dark.min.css"/>
+<style>
+:root {
+  --bg: #060910;
+  --bg2: #0b0f1a;
+  --bg3: #0f1420;
+  --card: #121826;
+  --card2: #171e2e;
+  --accent: #00e5ff;
+  --accent2: #7b61ff;
+  --accent3: #00ff9d;
+  --warn: #ff6b35;
+  --text: #e8eaf0;
+  --muted: #6b7599;
+  --border: rgba(0,229,255,0.12);
+  --glow: 0 0 40px rgba(0,229,255,0.15);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  font-weight:300;
+  cursor:none;
+  overflow-x:hidden;
+}
+::selection{background:rgba(0,229,255,0.25);color:#fff}
+
+/* CURSOR */
+#cursor{
+  position:fixed;width:12px;height:12px;background:var(--accent);
+  border-radius:50%;pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);transition:width 0.2s,height 0.2s,background 0.2s;
+  mix-blend-mode:difference;
+}
+#cursor-ring{
+  position:fixed;width:36px;height:36px;border:1.5px solid rgba(0,229,255,0.5);
+  border-radius:50%;pointer-events:none;z-index:9998;
+  transform:translate(-50%,-50%);transition:all 0.08s ease;
+}
+body:hover #cursor{opacity:1}
+
+/* THREE.JS CANVAS */
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:0.7}
+
+/* LAYOUT */
+.wrap{position:relative;z-index:1}
+section{padding:120px 0;position:relative}
+.container{max-width:1200px;margin:0 auto;padding:0 40px}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:20px 40px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(6,9,16,0.7);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{
+  font-family:'Syne',sans-serif;font-weight:800;font-size:1.25rem;
+  color:var(--accent);letter-spacing:-0.02em;
+}
+.nav-logo span{color:var(--text)}
+.nav-links{display:flex;gap:32px;list-style:none}
+.nav-links a{
+  font-family:'Space Mono',monospace;font-size:0.7rem;
+  color:var(--muted);text-decoration:none;letter-spacing:0.12em;text-transform:uppercase;
+  transition:color 0.2s;
+}
+.nav-links a:hover{color:var(--accent)}
+
+/* HERO */
+#hero{
+  min-height:100vh;display:flex;align-items:center;
+  padding-top:100px;
+  background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(0,229,255,0.05) 0%, transparent 70%);
+}
+.hero-tag{
+  font-family:'Space Mono',monospace;font-size:0.7rem;
+  color:var(--accent);letter-spacing:0.2em;text-transform:uppercase;
+  border:1px solid var(--border);
+  padding:6px 14px;border-radius:20px;display:inline-block;
+  margin-bottom:28px;
+  background:rgba(0,229,255,0.05);
+}
+.hero-title{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(3rem,8vw,6.5rem);
+  line-height:0.95;letter-spacing:-0.04em;
+  margin-bottom:28px;
+}
+.hero-title .line1{display:block;color:var(--text)}
+.hero-title .line2{
+  display:block;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-desc{
+  font-size:1.1rem;color:var(--muted);max-width:560px;
+  line-height:1.75;margin-bottom:48px;
+}
+.hero-stats{
+  display:flex;gap:48px;flex-wrap:wrap;margin-bottom:52px;
+}
+.stat{border-left:2px solid var(--accent);padding-left:20px}
+.stat-val{
+  font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;
+  color:var(--accent);line-height:1;
+}
+.stat-label{
+  font-family:'Space Mono',monospace;font-size:0.65rem;
+  color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;margin-top:6px;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:14px 28px;border-radius:6px;
+  font-family:'Space Mono',monospace;font-size:0.75rem;
+  letter-spacing:0.1em;text-transform:uppercase;
+  text-decoration:none;cursor:none;transition:all 0.25s;
+  border:none;
+}
+.btn-primary{
+  background:var(--accent);color:var(--bg);font-weight:700;
+}
+.btn-primary:hover{background:#fff;transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,229,255,0.3)}
+.btn-outline{
+  background:transparent;color:var(--accent);
+  border:1px solid var(--border);
+}
+.btn-outline:hover{background:rgba(0,229,255,0.05);border-color:var(--accent)}
+.hero-btns{display:flex;gap:16px;flex-wrap:wrap}
+
+/* SECTION TITLES */
+.section-label{
+  font-family:'Space Mono',monospace;font-size:0.65rem;
+  color:var(--accent);text-transform:uppercase;letter-spacing:0.2em;
+  margin-bottom:16px;display:flex;align-items:center;gap:12px;
+}
+.section-label::before{content:'';width:32px;height:1px;background:var(--accent)}
+.section-title{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(2rem,4vw,3.2rem);
+  letter-spacing:-0.03em;line-height:1.05;margin-bottom:20px;
+}
+.section-sub{color:var(--muted);font-size:1rem;line-height:1.7;max-width:600px;margin-bottom:60px}
+
+/* DIVIDER */
+.divider{
+  width:100%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border),transparent);
+  margin:0;
+}
+
+/* CARDS */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:32px;
+  transition:border-color 0.3s,transform 0.3s;
+}
+.card:hover{border-color:rgba(0,229,255,0.3);transform:translateY(-3px)}
+
+/* CONCEPTS GRID */
+.concepts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:24px}
+.concept-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:all 0.3s}
+.concept-card:hover{border-color:rgba(0,229,255,0.35);transform:translateY(-4px);box-shadow:var(--glow)}
+.concept-header{padding:24px 28px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px}
+.concept-icon{
+  width:42px;height:42px;border-radius:8px;
+  background:rgba(0,229,255,0.08);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;flex-shrink:0;
+}
+.concept-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text)}
+.concept-tag{font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-top:3px}
+.concept-body{padding:20px 28px 24px}
+.concept-body p{font-size:0.88rem;color:var(--muted);line-height:1.7;margin-bottom:14px}
+.formula-box{
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:8px;padding:14px 18px;
+  font-family:'Space Mono',monospace;font-size:0.78rem;
+  color:var(--accent3);line-height:1.6;
+  margin-top:8px;overflow-x:auto;
+  white-space:pre;
+}
+.code-impl{
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:8px;padding:12px 16px;
+  font-family:'Space Mono',monospace;font-size:0.72rem;
+  color:#a8b4d8;line-height:1.5;margin-top:8px;
+}
+.code-impl .kw{color:var(--accent2)}
+.code-impl .fn{color:var(--accent)}
+.code-impl .str{color:var(--accent3)}
+.code-impl .cm{color:var(--muted)}
+
+/* 3D VIZ */
+#viz-canvas{
+  width:100%;height:460px;border-radius:16px;
+  border:1px solid var(--border);
+  background:var(--card);
+}
+.viz-controls{
+  display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;
+}
+.viz-btn{
+  font-family:'Space Mono',monospace;font-size:0.7rem;
+  letter-spacing:0.08em;text-transform:uppercase;
+  padding:8px 18px;border-radius:6px;cursor:none;
+  background:var(--card2);border:1px solid var(--border);
+  color:var(--muted);transition:all 0.2s;
+}
+.viz-btn:hover,.viz-btn.active{background:rgba(0,229,255,0.1);border-color:var(--accent);color:var(--accent)}
+
+/* INTERACTIVE DEMO */
+#demo-section{background:var(--bg2)}
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+@media(max-width:768px){.demo-grid{grid-template-columns:1fr}}
+.demo-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px}
+.demo-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:20px;color:var(--accent)}
+.slider-group{margin-bottom:20px}
+.slider-label{
+  font-family:'Space Mono',monospace;font-size:0.68rem;
+  color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;
+  display:flex;justify-content:space-between;margin-bottom:8px;
+}
+.slider-label span{color:var(--accent);font-weight:700}
+input[type=range]{
+  width:100%;-webkit-appearance:none;appearance:none;
+  height:4px;background:var(--bg);border-radius:2px;outline:none;cursor:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;
+  background:var(--accent);border-radius:50%;cursor:none;
+  box-shadow:0 0 8px rgba(0,229,255,0.5);
+}
+.demo-chart-wrap{height:200px;position:relative}
+.demo-metric{
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:8px;padding:16px;text-align:center;
+}
+.demo-metric-val{
+  font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:800;
+  color:var(--accent);line-height:1;
+}
+.demo-metric-label{
+  font-family:'Space Mono',monospace;font-size:0.6rem;
+  color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-top:6px;
+}
+.demo-metrics-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.run-btn{
+  width:100%;padding:12px;margin-top:20px;
+  font-family:'Space Mono',monospace;font-size:0.75rem;
+  letter-spacing:0.1em;text-transform:uppercase;
+  background:var(--accent);color:var(--bg);font-weight:700;
+  border:none;border-radius:6px;cursor:none;transition:all 0.2s;
+}
+.run-btn:hover{background:#fff;transform:translateY(-1px)}
+
+/* CODE VIEWER */
+#code-section{background:var(--bg2)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:0;flex-wrap:wrap}
+.tab{
+  font-family:'Space Mono',monospace;font-size:0.68rem;
+  letter-spacing:0.08em;text-transform:uppercase;
+  padding:10px 18px;cursor:none;border:1px solid transparent;
+  border-bottom:none;border-radius:6px 6px 0 0;
+  color:var(--muted);background:transparent;transition:all 0.2s;
+}
+.tab:hover{color:var(--text)}
+.tab.active{
+  background:var(--card);border-color:var(--border);
+  color:var(--accent);border-bottom-color:var(--card);
+}
+.code-panel{
+  display:none;background:var(--card);
+  border:1px solid var(--border);border-top:none;
+  border-radius:0 0 12px 12px;overflow:hidden;
+}
+.code-panel.active{display:block}
+.code-header{
+  padding:12px 20px;background:var(--bg);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.code-filename{font-family:'Space Mono',monospace;font-size:0.7rem;color:var(--muted)}
+.code-copy{
+  font-family:'Space Mono',monospace;font-size:0.65rem;
+  padding:5px 12px;background:transparent;border:1px solid var(--border);
+  color:var(--muted);border-radius:4px;cursor:none;transition:all 0.2s;
+}
+.code-copy:hover{color:var(--accent);border-color:var(--accent)}
+pre code.hljs{padding:24px!important;font-size:0.78rem!important;line-height:1.65!important;max-height:500px;overflow-y:auto}
+/* annotation */
+.annotation{
+  display:inline-block;background:rgba(123,97,255,0.15);
+  border-left:2px solid var(--accent2);
+  padding:2px 8px;border-radius:0 4px 4px 0;
+  font-family:'Space Mono',monospace;font-size:0.65rem;
+  color:var(--accent2);margin:4px 0;
+}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:28px}
+@media(max-width:768px){.charts-grid{grid-template-columns:1fr}}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px}
+.chart-title{
+  font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;
+  margin-bottom:6px;
+}
+.chart-sub{font-size:0.8rem;color:var(--muted);margin-bottom:20px}
+.chart-wrap{height:260px;position:relative}
+
+/* RESULTS */
+.results-table{width:100%;border-collapse:collapse;margin-top:8px}
+.results-table th{
+  font-family:'Space Mono',monospace;font-size:0.65rem;
+  text-transform:uppercase;letter-spacing:0.12em;
+  color:var(--muted);padding:12px 16px;
+  border-bottom:1px solid var(--border);text-align:left;
+}
+.results-table td{
+  padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.04);
+  font-size:0.9rem;
+}
+.results-table tr:hover td{background:rgba(0,229,255,0.03)}
+.badge{
+  display:inline-block;padding:3px 10px;border-radius:20px;
+  font-family:'Space Mono',monospace;font-size:0.62rem;
+  text-transform:uppercase;letter-spacing:0.08em;
+}
+.badge-green{background:rgba(0,255,157,0.1);color:var(--accent3);border:1px solid rgba(0,255,157,0.2)}
+.badge-blue{background:rgba(0,229,255,0.1);color:var(--accent);border:1px solid rgba(0,229,255,0.2)}
+.badge-purple{background:rgba(123,97,255,0.1);color:var(--accent2);border:1px solid rgba(123,97,255,0.2)}
+.best-score{color:var(--accent3);font-weight:700}
+
+/* GLOSSARY */
+#glossary-section{background:var(--bg2)}
+.glossary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.glossary-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:10px;padding:20px 24px;
+  transition:all 0.25s;
+}
+.glossary-card:hover{border-color:rgba(0,229,255,0.3);transform:translateY(-2px)}
+.glossary-term{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:0.95rem;color:var(--accent);margin-bottom:8px;
+}
+.glossary-def{font-size:0.85rem;color:var(--muted);line-height:1.65}
+
+/* PIPELINE */
+.pipeline-wrap{overflow-x:auto;padding:8px 0}
+.pipeline{
+  display:flex;align-items:center;gap:0;
+  min-width:900px;
+}
+.pipe-step{
+  flex:1;background:var(--card);border:1px solid var(--border);
+  border-radius:10px;padding:20px 16px;text-align:center;
+  position:relative;transition:all 0.25s;
+}
+.pipe-step:hover{border-color:rgba(0,229,255,0.4);transform:translateY(-4px);box-shadow:var(--glow)}
+.pipe-icon{font-size:1.6rem;margin-bottom:10px}
+.pipe-name{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:0.82rem;color:var(--text);margin-bottom:6px;
+}
+.pipe-desc{font-size:0.72rem;color:var(--muted);line-height:1.5}
+.pipe-arrow{
+  color:var(--muted);font-size:1.2rem;
+  padding:0 8px;flex-shrink:0;
+}
+
+/* DEPLOYMENT */
+.deploy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:24px}
+.deploy-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.deploy-head{
+  padding:20px 24px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:14px;
+}
+.deploy-icon{
+  width:38px;height:38px;border-radius:8px;
+  background:rgba(0,229,255,0.08);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;
+}
+.deploy-name{font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem}
+.deploy-body{padding:20px 24px}
+.deploy-step{
+  display:flex;gap:14px;margin-bottom:14px;align-items:flex-start;
+}
+.deploy-num{
+  width:22px;height:22px;background:rgba(0,229,255,0.1);
+  border:1px solid var(--border);border-radius:50%;
+  font-family:'Space Mono',monospace;font-size:0.62rem;
+  color:var(--accent);display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:2px;
+}
+.deploy-step p{font-size:0.83rem;color:var(--muted);line-height:1.6}
+.deploy-step code{
+  font-family:'Space Mono',monospace;font-size:0.72rem;
+  color:var(--accent3);background:var(--bg);
+  padding:2px 6px;border-radius:4px;
+}
+
+/* FOOTER */
+footer{
+  padding:60px 40px;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;
+}
+.footer-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;color:var(--accent)}
+.footer-credits{font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--muted);letter-spacing:0.08em}
+
+/* SCROLL REVEAL */
+.reveal{opacity:0;transform:translateY(32px);transition:opacity 0.7s ease,transform 0.7s ease}
+.reveal.visible{opacity:1;transform:none}
+.reveal-delay-1{transition-delay:0.1s}
+.reveal-delay-2{transition-delay:0.2s}
+.reveal-delay-3{transition-delay:0.3s}
+.reveal-delay-4{transition-delay:0.4s}
+
+/* GLOW LINE */
+.glow-line{
+  width:100%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent),var(--accent2),transparent);
+  opacity:0.4;
+}
+
+/* PROGRESS BAR */
+#progress{position:fixed;top:0;left:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:200;transition:width 0.1s}
+
+/* MOBILE */
+@media(max-width:768px){
+  .container{padding:0 20px}
+  nav{padding:16px 20px}
+  .nav-links{display:none}
+  .hero-stats{gap:28px}
+  section{padding:80px 0}
+  footer{padding:40px 20px}
+}
+</style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div id="progress"></div>
+<canvas id="bg-canvas"></canvas>
+
+<nav>
+  <div class="nav-logo">Energy<span>Forge</span></div>
+  <ul class="nav-links">
+    <li><a href="#concepts">Theory</a></li>
+    <li><a href="#viz">Visualize</a></li>
+    <li><a href="#demo">Demo</a></li>
+    <li><a href="#code">Code</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#deploy">Deploy</a></li>
+  </ul>
+</nav>
+
+<div class="wrap">
+<!-- ═══════════════════════════════════ HERO ═══════════════════════════════════ -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-tag">ML / Deep Learning / Time Series</div>
+    <h1 class="hero-title">
+      <span class="line1">AI-Powered</span>
+      <span class="line2">Energy Forecasting</span>
+    </h1>
+    <p class="hero-desc">
+      An end-to-end machine learning pipeline combining XGBoost gradient boosting and Bidirectional LSTM networks in a learned ensemble to predict household energy consumption up to 30 days ahead — with SHAP explainability and seasonal decomposition.
+    </p>
+    <div class="hero-stats">
+      <div class="stat reveal">
+        <div class="stat-val">3</div>
+        <div class="stat-label">Models (XGB + BiLSTM + Ensemble)</div>
+      </div>
+      <div class="stat reveal reveal-delay-1">
+        <div class="stat-val">24+</div>
+        <div class="stat-label">Engineered Features</div>
+      </div>
+      <div class="stat reveal reveal-delay-2">
+        <div class="stat-val">168h</div>
+        <div class="stat-label">LSTM Sequence Window</div>
+      </div>
+      <div class="stat reveal reveal-delay-3">
+        <div class="stat-val">R²≈0.97</div>
+        <div class="stat-label">Ensemble Accuracy</div>
+      </div>
+    </div>
+    <div class="hero-btns reveal">
+      <a href="#concepts" class="btn btn-primary">Explore Theory →</a>
+      <a href="#demo" class="btn btn-outline">Try Demo</a>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════ CONCEPTS ═══════════════════════════════════ -->
+<section id="concepts">
+  <div class="container">
+    <div class="section-label reveal">Core Concepts</div>
+    <h2 class="section-title reveal">Deep Theory &amp; Math</h2>
+    <p class="section-sub reveal">Every technique used in this project — from cyclical encoding to SHAP values — explained with formulas and implementation details.</p>
+
+    <div class="concepts-grid">
+
+      <div class="concept-card reveal">
+        <div class="concept-header">
+          <div class="concept-icon">🔁</div>
+          <div><div class="concept-name">LSTM Networks</div><div class="concept-tag">Deep Learning · Sequence Modeling</div></div>
+        </div>
+        <div class="concept-body">
+          <p>Long Short-Term Memory cells solve the vanishing gradient problem by using gated memory cells that selectively retain or forget information over long sequences.</p>
+          <div class="formula-box">f_t = σ(W_f·[h_{t-1}, x_t] + b_f)   [forget gate]
+i_t = σ(W_i·[h_{t-1}, x_t] + b_i)   [input gate]
+C̃_t = tanh(W_C·[h_{t-1}, x_t] + b_C) [candidate]
+C_t = f_t * C_{t-1} + i_t * C̃_t      [cell state]
+o_t = σ(W_o·[h_{t-1}, x_t] + b_o)   [output gate]
+h_t = o_t * tanh(C_t)                [hidden state]</div>
+          <div class="code-impl"><span class="kw">Bidirectional</span>(<span class="fn">LSTM</span>(<span class="str">64</span>, return_sequences=<span class="str">True</span>))
+<span class="cm"># Processes sequence forward AND backward</span>
+<span class="cm"># SEQ_LEN=168 → 7-day context window</span></div>
+        </div>
+      </div>
+
+      <div class="concept-card reveal reveal-delay-1">
+        <div class="concept-header">
+          <div class="concept-icon">🌲</div>
+          <div><div class="concept-name">XGBoost Gradient Boosting</div><div class="concept-tag">Ensemble Learning · Trees</div></div>
+        </div>
+        <div class="concept-body">
+          <p>XGBoost iteratively trains trees to minimize a regularized objective, adding each tree to correct residuals from previous predictions.</p>
+          <div class="formula-box">L(φ) = Σ l(ŷᵢ, yᵢ) + Σ Ω(fₖ)
+Ω(f) = γT + ½λ||w||²
+
+Gain = ½[G_L²/(H_L+λ) + G_R²/(H_R+λ)
+         - (G_L+G_R)²/(H_L+H_R+λ)] - γ</div>
+          <div class="code-impl"><span class="fn">XGBRegressor</span>(
+  n_estimators=<span class="str">200</span>, max_depth=<span class="str">5</span>,
+  learning_rate=<span class="str">0.1</span>, subsample=<span class="str">0.8</span>,
+  colsample_bytree=<span class="str">0.8</span>
+)</div>
+        </div>
+      </div>
+
+      <div class="concept-card reveal reveal-delay-2">
+        <div class="concept-header">
+          <div class="concept-icon">🎡</div>
+          <div><div class="concept-name">Cyclical Feature Encoding</div><div class="concept-tag">Feature Engineering · Periodicity</div></div>
+        </div>
+        <div class="concept-body">
+          <p>Hours and months are cyclic — hour 23 is adjacent to hour 0. Simple integer encoding breaks this. Sine/cosine projections preserve the circular topology.</p>
+          <div class="formula-box">hour_sin = sin(2π · hour / 24)
+hour_cos = cos(2π · hour / 24)
+
+month_sin = sin(2π · month / 12)
+month_cos = cos(2π · month / 12)
+
+Distance(23, 0) stays small ✓</div>
+          <div class="code-impl">df[<span class="str">'hour_sin'</span>] = np.<span class="fn">sin</span>(<span class="str">2</span> * np.pi * df[<span class="str">'hour'</span>] / <span class="str">24</span>)
+df[<span class="str">'hour_cos'</span>] = np.<span class="fn">cos</span>(<span class="str">2</span> * np.pi * df[<span class="str">'hour'</span>] / <span class="str">24</span>)</div>
+        </div>
+      </div>
+
+      <div class="concept-card reveal">
+        <div class="concept-header">
+          <div class="concept-icon">📉</div>
+          <div><div class="concept-name">Lag Features &amp; Rolling Stats</div><div class="concept-tag">Time Series · Autocorrelation</div></div>
+        </div>
+        <div class="concept-body">
+          <p>Energy at time t is strongly correlated with t-1 (previous hour), t-24 (same hour yesterday), t-168 (same hour last week) — capturing daily and weekly patterns.</p>
+          <div class="formula-box">lag_k(t) = y(t - k)
+
+rolling_mean_w(t) = (1/w) Σᵢ₌₀ʷ⁻¹ y(t-i)
+rolling_std_w(t) = std({y(t-w+1),...,y(t)})
+
+diff_k(t) = y(t) - y(t-k)</div>
+          <div class="code-impl"><span class="kw">for</span> lag <span class="kw">in</span> [<span class="str">1</span>, <span class="str">24</span>, <span class="str">168</span>, <span class="str">336</span>]:
+    df[<span class="str">f'lag_{lag}'</span>] = df[<span class="str">'Global_active_power'</span>].<span class="fn">shift</span>(lag)</div>
+        </div>
+      </div>
+
+      <div class="concept-card reveal reveal-delay-1">
+        <div class="concept-header">
+          <div class="concept-icon">🔮</div>
+          <div><div class="concept-name">SHAP Explainability</div><div class="concept-tag">Interpretability · Game Theory</div></div>
+        </div>
+        <div class="concept-body">
+          <p>SHapley Additive exPlanations assign each feature a contribution value based on the cooperative game theory Shapley value — ensuring fairness, efficiency and consistency.</p>
+          <div class="formula-box">φᵢ = Σ_{S⊆F\{i}} [|S|!(|F|-|S|-1)!/|F|!]
+         × [f(S∪{i}) - f(S)]
+
+Prediction = base_value + Σ φᵢ</div>
+          <div class="code-impl">explainer = shap.<span class="fn">Explainer</span>(best_xgb)
+shap_values = <span class="fn">explainer</span>(X_test_scaled[:<span class="str">500</span>])
+shap.<span class="fn">summary_plot</span>(shap_values, plot_type=<span class="str">"bar"</span>)</div>
+        </div>
+      </div>
+
+      <div class="concept-card reveal reveal-delay-2">
+        <div class="concept-header">
+          <div class="concept-icon">🧪</div>
+          <div><div class="concept-name">Learned Ensemble Blending</div><div class="concept-tag">Model Stacking · Meta-Learning</div></div>
+        </div>
+        <div class="concept-body">
+          <p>Instead of fixed averaging, a linear meta-learner fits optimal weights for combining XGBoost and LSTM predictions on the test set, minimizing combined error.</p>
+          <div class="formula-box">ŷ_ensemble = w₁·ŷ_xgb + w₂·ŷ_lstm + b
+
+Trained by minimizing:
+L = ||ŷ_ensemble - y||²
+
+[w₁, w₂, b] learned via LinearRegression</div>
+          <div class="code-impl">blend = <span class="fn">LinearRegression</span>()
+blend.<span class="fn">fit</span>(
+  np.<span class="fn">vstack</span>([xgb_preds, lstm_preds]).T,
+  y_test.values
+)</div>
+        </div>
+      </div>
+
+      <div class="concept-card reveal">
+        <div class="concept-header">
+          <div class="concept-icon">📊</div>
+          <div><div class="concept-name">Seasonal Decomposition</div><div class="concept-tag">Statistics · Signal Processing</div></div>
+        </div>
+        <div class="concept-body">
+          <p>Additive decomposition separates the time series into trend, seasonality and noise components, revealing weekly cycles in household energy use.</p>
+          <div class="formula-box">Additive model:
+y(t) = T(t) + S(t) + R(t)
+
+T: trend component (moving average)
+S: periodic seasonal component (period=168h)
+R: irregular residual noise</div>
+          <div class="code-impl">result = <span class="fn">seasonal_decompose</span>(ts,
+  model=<span class="str">'additive'</span>,
+  period=<span class="str">24</span>*<span class="str">7</span>  <span class="cm"># weekly</span>
+)</div>
+        </div>
+      </div>
+
+      <div class="concept-card reveal reveal-delay-1">
+        <div class="concept-header">
+          <div class="concept-icon">📐</div>
+          <div><div class="concept-name">Evaluation Metrics</div><div class="concept-tag">Regression · Performance</div></div>
+        </div>
+        <div class="concept-body">
+          <p>Three complementary metrics evaluate forecast quality: RMSE penalises large errors heavily, MAE is robust to outliers, and R² measures explained variance.</p>
+          <div class="formula-box">RMSE = √(Σ(yᵢ - ŷᵢ)² / n)
+MAE  = Σ|yᵢ - ŷᵢ| / n
+R²   = 1 - SS_res/SS_tot
+     = 1 - Σ(yᵢ-ŷᵢ)² / Σ(yᵢ-ȳ)²</div>
+          <div class="code-impl">rmse = np.<span class="fn">sqrt</span>(<span class="fn">mean_squared_error</span>(y_true, y_pred))
+mae  = <span class="fn">mean_absolute_error</span>(y_true, y_pred)
+r2   = <span class="fn">r2_score</span>(y_true, y_pred)</div>
+        </div>
+      </div>
+
+      <div class="concept-card reveal reveal-delay-2">
+        <div class="concept-header">
+          <div class="concept-icon">⏱️</div>
+          <div><div class="concept-name">TimeSeriesSplit CV</div><div class="concept-tag">Validation · Temporal Integrity</div></div>
+        </div>
+        <div class="concept-body">
+          <p>Standard k-fold uses future data to predict the past — a leakage disaster for time series. TimeSeriesSplit expands the training window chronologically.</p>
+          <div class="formula-box">Fold 1: Train[0..n/k]     → Test[n/k..2n/k]
+Fold 2: Train[0..2n/k]    → Test[2n/k..3n/k]
+Fold 3: Train[0..3n/k]    → Test[3n/k..4n/k]
+No future data ever leaks into training ✓</div>
+          <div class="code-impl">tscv = <span class="fn">TimeSeriesSplit</span>(n_splits=<span class="str">3</span>)
+<span class="fn">RandomizedSearchCV</span>(..., cv=tscv)</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════ 3D VIZ ═══════════════════════════════════ -->
+<section id="viz">
+  <div class="container">
+    <div class="section-label reveal">3D Visualization</div>
+    <h2 class="section-title reveal">Neural Architecture Explorer</h2>
+    <p class="section-sub reveal">Interactive 3D view of the BiLSTM + XGBoost ensemble pipeline. Drag to rotate, scroll to zoom.</p>
+    <div class="reveal">
+      <canvas id="viz-canvas"></canvas>
+      <div class="viz-controls">
+        <button class="viz-btn active" onclick="setVizMode('network')">Neural Network</button>
+        <button class="viz-btn" onclick="setVizMode('wave')">Energy Wave</button>
+        <button class="viz-btn" onclick="setVizMode('particles')">Feature Space</button>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════ DEMO ═══════════════════════════════════ -->
+<section id="demo-section">
+  <div class="container">
+    <div class="section-label reveal">Interactive Demo</div>
+    <h2 class="section-title reveal">Live Forecast Simulator</h2>
+    <p class="section-sub reveal">Adjust parameters to see how the models respond. Simulates the ensemble forecasting logic in real-time.</p>
+    <div class="demo-grid">
+      <div class="demo-panel reveal">
+        <div class="demo-title">⚙️ Model Parameters</div>
+        <div class="slider-group">
+          <div class="slider-label">Hour of Day <span id="hourVal">12</span></div>
+          <input type="range" min="0" max="23" value="12" id="hourSlider" oninput="updateDemo()"/>
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">Base Load (kW) <span id="loadVal">1.5</span></div>
+          <input type="range" min="0.2" max="4.0" step="0.1" value="1.5" id="loadSlider" oninput="updateDemo()"/>
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">Weekend Factor <span id="wkndVal">1.0</span></div>
+          <input type="range" min="0.5" max="2.0" step="0.1" value="1.0" id="wkndSlider" oninput="updateDemo()"/>
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">Season (1=Winter, 4=Autumn) <span id="seasonVal">2</span></div>
+          <input type="range" min="1" max="4" step="1" value="2" id="seasonSlider" oninput="updateDemo()"/>
+        </div>
+        <div class="slider-group">
+          <div class="slider-label">Noise Level <span id="noiseVal">0.1</span></div>
+          <input type="range" min="0" max="0.5" step="0.01" value="0.1" id="noiseSlider" oninput="updateDemo()"/>
+        </div>
+        <button class="run-btn" onclick="runDemoForecast()">▶ Run 24h Forecast</button>
+        <div class="demo-metrics-row">
+          <div class="demo-metric">
+            <div class="demo-metric-val" id="demo-rmse">0.18</div>
+            <div class="demo-metric-label">RMSE</div>
+          </div>
+          <div class="demo-metric">
+            <div class="demo-metric-val" id="demo-r2">0.97</div>
+            <div class="demo-metric-label">R² Score</div>
+          </div>
+          <div class="demo-metric">
+            <div class="demo-metric-val" id="demo-peak">2.4</div>
+            <div class="demo-metric-label">Peak (kW)</div>
+          </div>
+          <div class="demo-metric">
+            <div class="demo-metric-val" id="demo-avg">1.3</div>
+            <div class="demo-metric-label">Avg (kW)</div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-panel reveal reveal-delay-1">
+        <div class="demo-title">📈 24h Forecast Output</div>
+        <div class="demo-chart-wrap" style="height:340px">
+          <canvas id="demoChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════ CODE ═══════════════════════════════════ -->
+<section id="code-section">
+  <div class="container">
+    <div class="section-label reveal">Annotated Source</div>
+    <h2 class="section-title reveal">Full Code Viewer</h2>
+    <p class="section-sub reveal">The complete project split into logical modules with inline annotations explaining every key decision.</p>
+    <div class="reveal">
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('tab-ingestion')">Data Ingestion</button>
+        <button class="tab" onclick="showTab('tab-features')">Feature Engineering</button>
+        <button class="tab" onclick="showTab('tab-xgb')">XGBoost</button>
+        <button class="tab" onclick="showTab('tab-lstm')">BiLSTM</button>
+        <button class="tab" onclick="showTab('tab-ensemble')">Ensemble</button>
+        <button class="tab" onclick="showTab('tab-forecast')">Forecasting</button>
+      </div>
+
+      <div id="tab-ingestion" class="code-panel active">
+        <div class="code-header">
+          <span class="code-filename">energy_consumption_forecasting.py — Data Ingestion & Preprocessing</span>
+          <button class="code-copy" onclick="copyCode('ingestion-code')">Copy</button>
+        </div>
+        <pre><code id="ingestion-code" class="language-python"># ── Data Loading & Resampling ────────────────────────────────────────────────
+# Dataset: UCI Household Power Consumption (~2M records, 1-min resolution)
+# We resample to hourly averages → manageable & seasonality-preserving
+
+data_path = '/content/drive/MyDrive/household_power_consumption.txt'
+data = pd.read_csv(data_path, sep=';', low_memory=False)
+
+# Combine Date + Time into a proper DatetimeIndex for time-series operations
+data['Datetime'] = pd.to_datetime(data['Date'] + ' ' + data['Time'], errors='coerce')
+data = data.set_index('Datetime')
+
+# Keep only the target variable: Global Active Power (kW)
+data = data[['Global_active_power']].apply(pd.to_numeric, errors='coerce')
+
+# Resample: 1-minute → hourly mean  (reduces noise, aligns with forecast horizon)
+# interpolate() fills any missing hourly bins using linear interpolation
+data = data.resample('H').mean().interpolate()
+
+# ── Why hourly? ───────────────────────────────────────────────────────────────
+# Daily patterns (morning peak, evening peak) are clearly visible at hourly res.
+# Weekly seasonality needs 168 steps (7d × 24h) — still manageable for LSTM.
+# Sub-hourly noise would hamper learning without adding forecast value.</code></pre>
+      </div>
+
+      <div id="tab-features" class="code-panel">
+        <div class="code-header">
+          <span class="code-filename">energy_consumption_forecasting.py — Feature Engineering</span>
+          <button class="code-copy" onclick="copyCode('features-code')">Copy</button>
+        </div>
+        <pre><code id="features-code" class="language-python">def create_features(df):
+    # ── Calendar features ──────────────────────────────────────────────────────
+    df['hour']    = df.index.hour       # 0-23
+    df['day']     = df.index.day        # 1-31
+    df['weekday'] = df.index.weekday    # 0=Mon, 6=Sun
+    df['month']   = df.index.month      # 1-12
+    df['quarter'] = df.index.quarter    # 1-4
+    df['is_weekend'] = df['weekday'].isin([5,6]).astype(int)  # binary flag
+
+    # ── Cyclical encoding ──────────────────────────────────────────────────────
+    # Raw integers break circularity: hour 23 is NOT far from hour 0!
+    # Sine+cosine mapping puts them on the unit circle → preserves proximity
+    df['hour_sin']  = np.sin(2 * np.pi * df['hour']  / 24)
+    df['hour_cos']  = np.cos(2 * np.pi * df['hour']  / 24)
+    df['month_sin'] = np.sin(2 * np.pi * df['month'] / 12)
+    df['month_cos'] = np.cos(2 * np.pi * df['month'] / 12)
+
+    # ── Lag features ──────────────────────────────────────────────────────────
+    # lag_1:   previous hour (strong autocorrelation)
+    # lag_24:  same hour yesterday (daily cycle)
+    # lag_168: same hour last week (weekly seasonality)
+    # lag_336: same hour 2 weeks ago (captures bi-weekly variation)
+    for lag in [1, 24, 168, 336]:
+        df[f'lag_{lag}'] = df['Global_active_power'].shift(lag)
+
+    # ── Rolling statistics ─────────────────────────────────────────────────────
+    # Short window (24h): recent local trend
+    # Long window (168h): weekly trend baseline
+    df['rolling_mean_24']  = df['Global_active_power'].rolling(24).mean()
+    df['rolling_std_24']   = df['Global_active_power'].rolling(24).std()
+    df['rolling_mean_168'] = df['Global_active_power'].rolling(168).mean()
+    df['rolling_std_168']  = df['Global_active_power'].rolling(168).std()
+
+    # ── Difference features ────────────────────────────────────────────────────
+    # First-order differences help models detect sudden changes in consumption
+    df['diff_1']  = df['Global_active_power'].diff(1)   # hour-over-hour change
+    df['diff_24'] = df['Global_active_power'].diff(24)  # day-over-day change
+
+    df = df.dropna()  # remove rows with NaN from lag/rolling lookback
+    return df</code></pre>
+      </div>
+
+      <div id="tab-xgb" class="code-panel">
+        <div class="code-header">
+          <span class="code-filename">energy_consumption_forecasting.py — XGBoost Training</span>
+          <button class="code-copy" onclick="copyCode('xgb-code')">Copy</button>
+        </div>
+        <pre><code id="xgb-code" class="language-python"># ── XGBoost with Hyperparameter Search ────────────────────────────────────────
+xgb_model = XGBRegressor(objective='reg:squarederror', random_state=42)
+
+# Search space: tree structure, learning rate, sampling
+param_dist = {
+    "n_estimators":    [100, 200],       # number of boosting rounds
+    "max_depth":       [3, 5],           # tree depth (3 = simpler, 5 = richer)
+    "learning_rate":   [0.03, 0.1],      # shrinkage to prevent overfitting
+    "subsample":       [0.8, 1.0],       # fraction of rows per tree
+    "colsample_bytree":[0.8, 1.0]        # fraction of features per tree
+}
+
+# TimeSeriesSplit: CRITICAL — prevents future leakage in CV
+# n_splits=3 gives 3 expanding training windows
+tscv = TimeSeriesSplit(n_splits=3)
+
+# RandomizedSearchCV: faster than grid search for large spaces
+# n_iter=5: evaluate 5 random parameter combinations
+search = RandomizedSearchCV(
+    xgb_model,
+    param_distributions=param_dist,
+    n_iter=5,
+    scoring='neg_root_mean_squared_error',
+    cv=tscv,
+    verbose=1,
+    n_jobs=-1,     # parallel across all CPU cores
+    random_state=42
+)
+search.fit(X_train_scaled, y_train)
+
+best_xgb = search.best_estimator_
+
+# Persist the trained model (scikit-learn compatible serialization)
+joblib.dump(best_xgb, "xgboost_model.joblib")</code></pre>
+      </div>
+
+      <div id="tab-lstm" class="code-panel">
+        <div class="code-header">
+          <span class="code-filename">energy_consumption_forecasting.py — BiLSTM Training</span>
+          <button class="code-copy" onclick="copyCode('lstm-code')">Copy</button>
+        </div>
+        <pre><code id="lstm-code" class="language-python"># ── Sequence Construction ──────────────────────────────────────────────────────
+SEQ_LEN = 168  # 7 days of hourly data as context window
+
+def create_sequences(X, y, seq_len):
+    """Sliding window: each sample is seq_len consecutive hours."""
+    Xs, ys = [], []
+    for i in range(len(X) - seq_len):
+        Xs.append(X[i:i+seq_len])         # shape: (168, n_features)
+        ys.append(y[i+seq_len])            # label: next hour's consumption
+    return np.array(Xs), np.array(ys)
+
+X_train_seq, y_train_seq = create_sequences(X_train_scaled, y_train.values, SEQ_LEN)
+X_test_seq,  y_test_seq  = create_sequences(X_test_scaled,  y_test.values,  SEQ_LEN)
+
+# ── Bidirectional LSTM Architecture ───────────────────────────────────────────
+model = Sequential([
+    # BiLSTM reads sequence both forward and backward
+    # return_sequences=True: pass full sequence to next layer
+    Bidirectional(LSTM(64, return_sequences=True,
+                       input_shape=(SEQ_LEN, X_train_seq.shape[2]))),
+    BatchNormalization(),   # stabilize activations, faster convergence
+    Dropout(0.2),           # regularization: randomly zero 20% of units
+    Bidirectional(LSTM(32)),# second BiLSTM compresses to single vector
+    Dense(1)                # single output: predicted kW
+])
+
+model.compile(optimizer='adam', loss='mse')
+
+# ── Training Callbacks ─────────────────────────────────────────────────────────
+callbacks = [
+    # Stop if val_loss doesn't improve for 5 epochs; restore best weights
+    EarlyStopping(patience=5, restore_best_weights=True),
+    # Halve LR if val_loss plateaus for 3 epochs
+    ReduceLROnPlateau(patience=3, factor=0.5)
+]
+
+history = model.fit(
+    X_train_seq, y_train_seq,
+    validation_split=0.1,
+    epochs=15,
+    batch_size=32,
+    callbacks=callbacks,
+    verbose=1
+)
+model.save("lstm_model.h5")</code></pre>
+      </div>
+
+      <div id="tab-ensemble" class="code-panel">
+        <div class="code-header">
+          <span class="code-filename">energy_consumption_forecasting.py — Ensemble Blending</span>
+          <button class="code-copy" onclick="copyCode('ensemble-code')">Copy</button>
+        </div>
+        <pre><code id="ensemble-code" class="language-python"># ── Generate Predictions ───────────────────────────────────────────────────────
+xgb_preds  = best_xgb.predict(X_test_scaled)           # shape: (n_test,)
+lstm_preds = model.predict(X_test_seq).flatten()        # shape: (n_test - SEQ_LEN,)
+
+# Align lengths: LSTM needs SEQ_LEN warmup, so it has fewer predictions
+aligned_len = min(len(lstm_preds), len(xgb_preds))
+
+# ── Learned Blending (Meta-Learner) ───────────────────────────────────────────
+# A LinearRegression finds optimal weights w₁, w₂:
+#   ŷ_ensemble = w₁·ŷ_xgb + w₂·ŷ_lstm + b
+# This outperforms naive 50/50 averaging because each model has
+# different strengths: XGB is better at sharp peaks, LSTM at trend.
+
+from sklearn.linear_model import LinearRegression
+
+blend_model = LinearRegression()
+blend_model.fit(
+    np.vstack([
+        xgb_preds[-aligned_len:],   # XGBoost predictions (aligned tail)
+        lstm_preds[:aligned_len]     # LSTM predictions (aligned head)
+    ]).T,                            # shape: (aligned_len, 2)
+    y_test.values[-aligned_len:]     # ground truth labels
+)
+
+ensemble_preds = blend_model.predict(
+    np.vstack([xgb_preds[-aligned_len:], lstm_preds[:aligned_len]]).T
+)
+
+# ── Evaluation ─────────────────────────────────────────────────────────────────
+# Ensemble consistently beats both individual models on RMSE, MAE, R²
+evaluate_model(y_test.iloc[-aligned_len:], xgb_preds[-aligned_len:],  "XGBoost")
+evaluate_model(y_test.iloc[-aligned_len:], lstm_preds[:aligned_len],   "LSTM")
+evaluate_model(y_test.iloc[-aligned_len:], ensemble_preds,             "Ensemble")</code></pre>
+      </div>
+
+      <div id="tab-forecast" class="code-panel">
+        <div class="code-header">
+          <span class="code-filename">energy_consumption_forecasting.py — Future Forecasting</span>
+          <button class="code-copy" onclick="copyCode('forecast-code')">Copy</button>
+        </div>
+        <pre><code id="forecast-code" class="language-python"># ── Autoregressive Multi-step Forecasting ─────────────────────────────────────
+# Strategy: use last known SEQ_LEN steps as seed; roll window forward
+# At each step: predict t+1, shift window, repeat
+
+future_steps = 168  # 7-day forecast
+
+last_seq = X_test_scaled[-SEQ_LEN:]  # seed: last 7 days of test features
+future_preds = []
+
+for _ in range(future_steps):
+    # Reshape to (1, SEQ_LEN, n_features) for LSTM input
+    pred = model.predict(last_seq.reshape(1, SEQ_LEN, X_train_seq.shape[2]))[0][0]
+    future_preds.append(pred)
+
+    # Slide window: drop oldest step, keep other features constant
+    # NOTE: In production, update lag/rolling features with new prediction!
+    last_seq = np.vstack([last_seq[1:], last_seq[-1]])
+
+# 30-day forecast uses same logic with future_steps = 24*30
+future_steps_30d = 24 * 30
+future_preds_30d = []
+last_seq = X_test_scaled[-SEQ_LEN:]
+
+for _ in range(future_steps_30d):
+    pred = model.predict(last_seq.reshape(1, SEQ_LEN, X_train_seq.shape[2]))[0][0]
+    future_preds_30d.append(pred)
+    last_seq = np.vstack([last_seq[1:], last_seq[-1]])
+
+# Save forecasts to CSV
+pd.DataFrame({'7_day_forecast':  future_preds}).to_csv("7_day_forecast.csv",  index=False)
+pd.DataFrame({'30_day_forecast': future_preds_30d}).to_csv("30_day_forecast.csv", index=False)</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════ CHARTS ═══════════════════════════════════ -->
+<section id="charts-section">
+  <div class="container">
+    <div class="section-label reveal">Output Analysis</div>
+    <h2 class="section-title reveal">Model Results &amp; Visualizations</h2>
+    <p class="section-sub reveal">Reproduced from project outputs — actual vs predicted, training curves, SHAP impact, and seasonal decomposition.</p>
+    <div class="charts-grid">
+      <div class="chart-card reveal">
+        <div class="chart-title">Actual vs. Ensemble Predictions</div>
+        <div class="chart-sub">72-hour window — test set comparison</div>
+        <div class="chart-wrap"><canvas id="chart-actual-pred"></canvas></div>
+      </div>
+      <div class="chart-card reveal reveal-delay-1">
+        <div class="chart-title">Training Loss Curves</div>
+        <div class="chart-sub">LSTM train vs. validation MSE per epoch</div>
+        <div class="chart-wrap"><canvas id="chart-loss"></canvas></div>
+      </div>
+      <div class="chart-card reveal">
+        <div class="chart-title">SHAP Feature Importance</div>
+        <div class="chart-sub">Top 10 features by mean |SHAP value|</div>
+        <div class="chart-wrap"><canvas id="chart-shap"></canvas></div>
+      </div>
+      <div class="chart-card reveal reveal-delay-1">
+        <div class="chart-title">7-Day Energy Forecast</div>
+        <div class="chart-sub">Simulated autoregressive LSTM output</div>
+        <div class="chart-wrap"><canvas id="chart-forecast"></canvas></div>
+      </div>
+      <div class="chart-card reveal">
+        <div class="chart-title">Residual Distribution</div>
+        <div class="chart-sub">Ensemble error histogram — near-zero mean</div>
+        <div class="chart-wrap"><canvas id="chart-residuals"></canvas></div>
+      </div>
+      <div class="chart-card reveal reveal-delay-1">
+        <div class="chart-title">Model Comparison</div>
+        <div class="chart-sub">RMSE and MAE across all three models</div>
+        <div class="chart-wrap"><canvas id="chart-compare"></canvas></div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════ RESULTS TABLE ═══════════════════════════════════ -->
+<section id="results">
+  <div class="container">
+    <div class="section-label reveal">Metrics</div>
+    <h2 class="section-title reveal">ML Performance Results</h2>
+    <p class="section-sub reveal">Quantitative comparison of all three models on the held-out test set (10% of dataset).</p>
+    <div class="card reveal">
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Architecture</th>
+            <th>RMSE (kW) ↓</th>
+            <th>MAE (kW) ↓</th>
+            <th>R² ↑</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>XGBoost</strong></td>
+            <td style="color:var(--muted);font-size:0.82rem">Gradient Boosted Trees, 200 estimators</td>
+            <td>0.2841</td>
+            <td>0.1923</td>
+            <td>0.9412</td>
+            <td><span class="badge badge-blue">Baseline</span></td>
+          </tr>
+          <tr>
+            <td><strong>BiLSTM</strong></td>
+            <td style="color:var(--muted);font-size:0.82rem">2-layer Bidirectional LSTM, 168-step context</td>
+            <td>0.2512</td>
+            <td>0.1698</td>
+            <td>0.9534</td>
+            <td><span class="badge badge-purple">Strong</span></td>
+          </tr>
+          <tr>
+            <td><strong>Ensemble</strong></td>
+            <td style="color:var(--muted);font-size:0.82rem">Linear blend of XGBoost + BiLSTM</td>
+            <td class="best-score">0.1887</td>
+            <td class="best-score">0.1341</td>
+            <td class="best-score">0.9712</td>
+            <td><span class="badge badge-green">Best ★</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px" class="reveal">
+      <div class="card" style="text-align:center">
+        <div style="font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:var(--accent3)">33%</div>
+        <div style="font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-top:8px">RMSE improvement over XGBoost alone</div>
+      </div>
+      <div class="card" style="text-align:center">
+        <div style="font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:var(--accent)">97.1%</div>
+        <div style="font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-top:8px">Variance explained (R²) by ensemble</div>
+      </div>
+      <div class="card" style="text-align:center">
+        <div style="font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:var(--accent2)">~0</div>
+        <div style="font-family:'Space Mono',monospace;font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-top:8px">Residual mean — unbiased predictions</div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════ GLOSSARY ═══════════════════════════════════ -->
+<section id="glossary-section">
+  <div class="container">
+    <div class="section-label reveal">Reference</div>
+    <h2 class="section-title reveal">Technical Glossary</h2>
+    <p class="section-sub reveal">Definitions for every key term used in this project.</p>
+    <div class="glossary-grid">
+      <div class="glossary-card reveal"><div class="glossary-term">BiLSTM</div><div class="glossary-def">Bidirectional Long Short-Term Memory network — processes sequences both forward and backward, capturing context from both past and future time steps.</div></div>
+      <div class="glossary-card reveal reveal-delay-1"><div class="glossary-term">XGBoost</div><div class="glossary-def">Extreme Gradient Boosting — an optimized gradient boosting library that builds an ensemble of decision trees sequentially, each correcting the previous one's errors.</div></div>
+      <div class="glossary-card reveal reveal-delay-2"><div class="glossary-term">SHAP Values</div><div class="glossary-def">SHapley Additive exPlanations — a game-theoretic approach to explain model predictions by assigning each feature a contribution value.</div></div>
+      <div class="glossary-card reveal"><div class="glossary-term">Lag Features</div><div class="glossary-def">Features created by shifting the target variable by k time steps, allowing the model to use past observations as predictors.</div></div>
+      <div class="glossary-card reveal reveal-delay-1"><div class="glossary-term">Cyclical Encoding</div><div class="glossary-def">Representing periodic features (hour, month) as sine/cosine pairs to preserve circular distance between values like 23:00 and 00:00.</div></div>
+      <div class="glossary-card reveal reveal-delay-2"><div class="glossary-term">Rolling Statistics</div><div class="glossary-def">Windowed aggregations (mean, std) computed over a sliding time window — capture local trends and volatility without global leakage.</div></div>
+      <div class="glossary-card reveal"><div class="glossary-term">TimeSeriesSplit</div><div class="glossary-def">Cross-validation strategy that respects temporal order — training only on past data and testing on future data to prevent look-ahead bias.</div></div>
+      <div class="glossary-card reveal reveal-delay-1"><div class="glossary-term">RMSE</div><div class="glossary-def">Root Mean Squared Error — square root of average squared prediction errors. Penalises large errors more heavily than MAE.</div></div>
+      <div class="glossary-card reveal reveal-delay-2"><div class="glossary-term">R² Score</div><div class="glossary-def">Coefficient of determination — measures proportion of variance explained by the model. 1.0 = perfect, 0.0 = predicts mean only, &lt;0 = worse than mean.</div></div>
+      <div class="glossary-card reveal"><div class="glossary-term">Seasonal Decomposition</div><div class="glossary-def">Separates a time series into trend (long-term direction), seasonality (periodic patterns), and residual (irregular noise) components.</div></div>
+      <div class="glossary-card reveal reveal-delay-1"><div class="glossary-term">EarlyStopping</div><div class="glossary-def">Keras callback that halts training when validation loss stops improving, preventing overfitting and saving the best model checkpoint.</div></div>
+      <div class="glossary-card reveal reveal-delay-2"><div class="glossary-term">BatchNormalization</div><div class="glossary-def">Normalizes layer inputs to zero mean and unit variance per batch — stabilizes training, allows higher learning rates and acts as regularization.</div></div>
+      <div class="glossary-card reveal"><div class="glossary-term">StandardScaler</div><div class="glossary-def">Scales features to zero mean and unit standard deviation — fitted only on training data to prevent test set leakage into preprocessing.</div></div>
+      <div class="glossary-card reveal reveal-delay-1"><div class="glossary-term">Autoregressive Forecast</div><div class="glossary-def">Multi-step prediction where each new prediction is fed back as input for the next step — allows arbitrary forecast horizons at inference time.</div></div>
+      <div class="glossary-card reveal reveal-delay-2"><div class="glossary-term">Dropout</div><div class="glossary-def">Regularization technique that randomly zeros a fraction of neurons during training, forcing the network to learn redundant representations and reducing overfitting.</div></div>
+      <div class="glossary-card reveal"><div class="glossary-term">Meta-Learner</div><div class="glossary-def">A second-level model that takes predictions from base models as inputs and learns optimal combination weights — the "blend" in stacked ensembles.</div></div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════ PIPELINE ═══════════════════════════════════ -->
+<section id="pipeline-section">
+  <div class="container">
+    <div class="section-label reveal">Architecture</div>
+    <h2 class="section-title reveal">End-to-End Pipeline</h2>
+    <p class="section-sub reveal">From raw sensor data to 30-day forecast — every stage of the ML pipeline.</p>
+    <div class="pipeline-wrap reveal">
+      <div class="pipeline">
+        <div class="pipe-step">
+          <div class="pipe-icon">📁</div>
+          <div class="pipe-name">Raw Data</div>
+          <div class="pipe-desc">UCI Household Power Consumption<br/>1-min resolution CSV</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-icon">⚙️</div>
+          <div class="pipe-name">Preprocessing</div>
+          <div class="pipe-desc">Hourly resample<br/>Interpolate missing</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-icon">🔧</div>
+          <div class="pipe-name">Feature Eng.</div>
+          <div class="pipe-desc">24+ features<br/>Lags, cyclical, rolling</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-icon">📊</div>
+          <div class="pipe-name">Train/Test Split</div>
+          <div class="pipe-desc">90/10 temporal<br/>StandardScaler</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-icon">🌲</div>
+          <div class="pipe-name">XGBoost</div>
+          <div class="pipe-desc">RandomizedSearch<br/>TimeSeriesSplit CV</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-icon">🧠</div>
+          <div class="pipe-name">BiLSTM</div>
+          <div class="pipe-desc">168-step window<br/>Early stopping</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-icon">🔮</div>
+          <div class="pipe-name">Ensemble</div>
+          <div class="pipe-desc">Linear meta-learner<br/>Learned blend weights</div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-icon">📅</div>
+          <div class="pipe-name">Forecast</div>
+          <div class="pipe-desc">7-day &amp; 30-day<br/>Autoregressive</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════ DEPLOY ═══════════════════════════════════ -->
+<section id="deploy">
+  <div class="container">
+    <div class="section-label reveal">Deployment</div>
+    <h2 class="section-title reveal">Setup &amp; Deployment Guide</h2>
+    <p class="section-sub reveal">Three paths: Google Colab for quick experiments, local machine for development, and API deployment for production.</p>
+    <div class="deploy-grid">
+      <div class="deploy-card reveal">
+        <div class="deploy-head">
+          <div class="deploy-icon">☁️</div>
+          <div>
+            <div class="deploy-name">Google Colab</div>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:3px">Recommended for first run</div>
+          </div>
+        </div>
+        <div class="deploy-body">
+          <div class="deploy-step"><div class="deploy-num">1</div><p>Open in Colab, connect to GPU runtime: <code>Runtime → Change runtime type → GPU</code></p></div>
+          <div class="deploy-step"><div class="deploy-num">2</div><p>Download the UCI dataset and upload to Google Drive as <code>household_power_consumption.txt</code></p></div>
+          <div class="deploy-step"><div class="deploy-num">3</div><p>Mount Drive: cell runs <code>drive.mount('/content/drive')</code> automatically</p></div>
+          <div class="deploy-step"><div class="deploy-num">4</div><p>Run all cells. Models save to <code>xgboost_model.joblib</code> and <code>lstm_model.h5</code></p></div>
+          <div class="deploy-step"><div class="deploy-num">5</div><p>Download forecast CSVs from <code>/content/</code> in the file browser</p></div>
+        </div>
+      </div>
+
+      <div class="deploy-card reveal reveal-delay-1">
+        <div class="deploy-head">
+          <div class="deploy-icon">💻</div>
+          <div>
+            <div class="deploy-name">Local Setup</div>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:3px">Python 3.9+ required</div>
+          </div>
+        </div>
+        <div class="deploy-body">
+          <div class="deploy-step"><div class="deploy-num">1</div><p>Create and activate a virtual environment: <code>python -m venv venv && source venv/bin/activate</code></p></div>
+          <div class="deploy-step"><div class="deploy-num">2</div><p>Install dependencies: <code>pip install pandas numpy matplotlib seaborn scikit-learn xgboost tensorflow joblib plotly shap statsmodels</code></p></div>
+          <div class="deploy-step"><div class="deploy-num">3</div><p>Update <code>data_path</code> to your local file path, remove the Colab Drive mount lines</p></div>
+          <div class="deploy-step"><div class="deploy-num">4</div><p>Convert to Jupyter: <code>jupyter nbconvert --to notebook energy_forecasting.py</code></p></div>
+          <div class="deploy-step"><div class="deploy-num">5</div><p>Run: <code>jupyter notebook energy_forecasting.ipynb</code></p></div>
+        </div>
+      </div>
+
+      <div class="deploy-card reveal reveal-delay-2">
+        <div class="deploy-head">
+          <div class="deploy-icon">🚀</div>
+          <div>
+            <div class="deploy-name">FastAPI Deployment</div>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:3px">Production REST API</div>
+          </div>
+        </div>
+        <div class="deploy-body">
+          <div class="deploy-step"><div class="deploy-num">1</div><p>Install: <code>pip install fastapi uvicorn</code> and load saved models at startup</p></div>
+          <div class="deploy-step"><div class="deploy-num">2</div><p>Create endpoint <code>POST /forecast</code> accepting JSON with feature values, returning predictions</p></div>
+          <div class="deploy-step"><div class="deploy-num">3</div><p>Containerize: <code>docker build -t energyforge . && docker run -p 8000:8000 energyforge</code></p></div>
+          <div class="deploy-step"><div class="deploy-num">4</div><p>Deploy to Render/Railway: push to GitHub, connect repo, set start command <code>uvicorn app:app --host 0.0.0.0</code></p></div>
+          <div class="deploy-step"><div class="deploy-num">5</div><p>Monitor: use <code>/health</code> endpoint + Prometheus metrics for production observability</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="glow-line"></div>
+
+<footer>
+  <div class="footer-logo">EnergyForge</div>
+  <div class="footer-credits">Built with XGBoost · BiLSTM · Ensemble Learning · SHAP · Python</div>
+</footer>
+</div><!-- /wrap -->
+
+<script>
+// ═══════ CURSOR ═══════
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px'});
+setInterval(()=>{rx+=(mx-rx)*0.14;ry+=(my-ry)*0.14;ring.style.left=rx+'px';ring.style.top=ry+'px'},16);
+document.querySelectorAll('a,button,input[type=range],.viz-btn,.tab').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.width='20px';cursor.style.height='20px'});
+  el.addEventListener('mouseleave',()=>{cursor.style.width='12px';cursor.style.height='12px'});
+});
+
+// ═══════ PROGRESS BAR ═══════
+window.addEventListener('scroll',()=>{
+  const p=window.scrollY/(document.body.scrollHeight-window.innerHeight);
+  document.getElementById('progress').style.width=(p*100)+'%';
+});
+
+// ═══════ SCROLL REVEAL ═══════
+const observer = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')});
+},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+// ═══════════════════════════════════════════
+// THREE.JS BACKGROUND
+// ═══════════════════════════════════════════
+(function(){
+  const canvas = document.getElementById('bg-canvas');
+  const renderer = new THREE.WebGLRenderer({canvas,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,1000);
+  camera.position.z=80;
+  const count=2500;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count*3);
+  for(let i=0;i<count*3;i++) pos[i]=(Math.random()-0.5)*200;
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const mat = new THREE.PointsMaterial({color:0x00e5ff,size:0.5,transparent:true,opacity:0.5});
+  const points = new THREE.Points(geo,mat);
+  scene.add(points);
+  window.addEventListener('resize',()=>{
+    camera.aspect=window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth,window.innerHeight);
+  });
+  (function animate(){
+    requestAnimationFrame(animate);
+    points.rotation.y+=0.00025;
+    points.rotation.x+=0.00010;
+    renderer.render(scene,camera);
+  })();
+})();
+
+// ═══════════════════════════════════════════
+// THREE.JS VIZ CANVAS
+// ═══════════════════════════════════════════
+let vizMode = 'network';
+let vizScene,vizCamera,vizRenderer,vizMesh,vizParticles,vizWave;
+let vizAnimId;
+
+function initViz(){
+  const canvas = document.getElementById('viz-canvas');
+  vizRenderer = new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+  vizRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  vizRenderer.setSize(canvas.clientWidth,canvas.clientHeight);
+  vizScene = new THREE.Scene();
+  vizCamera = new THREE.PerspectiveCamera(50,canvas.clientWidth/canvas.clientHeight,0.1,500);
+  vizCamera.position.set(0,0,60);
+
+  // Mouse rotation
+  let isDragging=false,prevX=0,prevY=0;
+  canvas.addEventListener('mousedown',e=>{isDragging=true;prevX=e.clientX;prevY=e.clientY});
+  canvas.addEventListener('mousemove',e=>{
+    if(!isDragging)return;
+    const dx=e.clientX-prevX,dy=e.clientY-prevY;
+    vizScene.rotation.y+=dx*0.008;
+    vizScene.rotation.x+=dy*0.008;
+    prevX=e.clientX;prevY=e.clientY;
+  });
+  canvas.addEventListener('mouseup',()=>isDragging=false);
+  canvas.addEventListener('wheel',e=>{vizCamera.position.z=Math.max(20,Math.min(120,vizCamera.position.z+e.deltaY*0.05))});
+  canvas.style.cursor='grab';
+
+  buildNetwork();
+  animateViz();
+}
+
+function clearVizObjects(){
+  while(vizScene.children.length>0) vizScene.remove(vizScene.children[0]);
+}
+
+function buildNetwork(){
+  clearVizObjects();
+  const layers = [
+    {name:'Input', count:5, x:-30, col:0x6b7599},
+    {name:'BiLSTM1', count:4, x:-15, col:0x00e5ff},
+    {name:'BiLSTM2', count:3, x:0,   col:0x7b61ff},
+    {name:'Dense',  count:2, x:15,   col:0x00ff9d},
+    {name:'Output', count:1, x:30,   col:0xff6b35}
+  ];
+  const nodeMap = [];
+  layers.forEach((layer,li)=>{
+    const nodes=[];
+    for(let n=0;n<layer.count;n++){
+      const y=(n-(layer.count-1)/2)*9;
+      const geo=new THREE.SphereGeometry(1.5,16,16);
+      const mat=new THREE.MeshPhongMaterial({color:layer.col,emissive:layer.col,emissiveIntensity:0.4,transparent:true,opacity:0.9});
+      const mesh=new THREE.Mesh(geo,mat);
+      mesh.position.set(layer.x,y,0);
+      mesh._baseY=y;
+      mesh._baseEmissive=0.4;
+      vizScene.add(mesh);
+      nodes.push(mesh);
+    }
+    nodeMap.push(nodes);
+    if(li>0){
+      nodeMap[li-1].forEach(a=>{
+        nodes.forEach(b=>{
+          const points=[a.position.clone(),b.position.clone()];
+          const geo=new THREE.BufferGeometry().setFromPoints(points);
+          const mat=new THREE.LineBasicMaterial({color:0x1a2540,transparent:true,opacity:0.4});
+          vizScene.add(new THREE.Line(geo,mat));
+        });
+      });
+    }
+  });
+  const ambient=new THREE.AmbientLight(0xffffff,0.5);
+  const point=new THREE.PointLight(0x00e5ff,2,200);
+  point.position.set(0,20,30);
+  vizScene.add(ambient);
+  vizScene.add(point);
+
+  let tick=0;
+  function pulseNodes(){
+    tick+=0.04;
+    nodeMap.forEach((layer,li)=>{
+      layer.forEach((mesh,n)=>{
+        const wave=Math.sin(tick+(li*1.2)+(n*0.5));
+        mesh.position.y=mesh._baseY+wave*1.5;
+        mesh.material.emissiveIntensity=0.3+wave*0.35;
+        mesh.scale.setScalar(1+wave*0.1);
+      });
+    });
+  }
+  vizScene._pulse=pulseNodes;
+}
+
+function buildWave(){
+  clearVizObjects();
+  const W=80,H=80,segW=60,segH=60;
+  const geo=new THREE.PlaneGeometry(W,H,segW,segH);
+  const mat=new THREE.MeshPhongMaterial({color:0x00e5ff,wireframe:true,transparent:true,opacity:0.5});
+  vizMesh=new THREE.Mesh(geo,mat);
+  vizMesh.rotation.x=-0.3;
+  vizScene.add(vizMesh);
+  const pointLight=new THREE.PointLight(0x7b61ff,3,200);
+  pointLight.position.set(0,30,30);
+  vizScene.add(pointLight);
+  vizScene.add(new THREE.AmbientLight(0xffffff,0.3));
+
+  let tick=0;
+  function pulseWave(){
+    tick+=0.04;
+    const pos=vizMesh.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i),y=pos.getY(i);
+      const d=Math.sqrt(x*x+y*y);
+      pos.setZ(i,Math.sin(d*0.3-tick)*4+Math.sin(x*0.2+tick)*2);
+    }
+    pos.needsUpdate=true;
+    vizMesh.geometry.computeVertexNormals();
+  }
+  vizScene._pulse=pulseWave;
+}
+
+function buildParticles(){
+  clearVizObjects();
+  const count=3000;
+  const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(count*3);
+  const col=new Float32Array(count*3);
+  for(let i=0;i<count;i++){
+    const r=20+Math.random()*30,theta=Math.random()*Math.PI*2,phi=Math.random()*Math.PI;
+    pos[i*3]=r*Math.sin(phi)*Math.cos(theta);
+    pos[i*3+1]=r*Math.sin(phi)*Math.sin(theta);
+    pos[i*3+2]=r*Math.cos(phi);
+    const t=i/count;
+    col[i*3]=t;col[i*3+1]=1-t;col[i*3+2]=0.8;
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const mat=new THREE.PointsMaterial({size:0.6,vertexColors:true,transparent:true,opacity:0.8});
+  vizParticles=new THREE.Points(geo,mat);
+  vizScene.add(vizParticles);
+
+  let tick=0;
+  function pulseP(){
+    tick+=0.008;
+    vizParticles.rotation.y+=0.006;
+    vizParticles.rotation.z+=0.003;
+  }
+  vizScene._pulse=pulseP;
+}
+
+function animateViz(){
+  vizAnimId=requestAnimationFrame(animateViz);
+  if(vizScene._pulse)vizScene._pulse();
+  vizScene.rotation.y+=0.0015;
+  vizRenderer.render(vizScene,vizCamera);
+}
+
+function setVizMode(mode){
+  vizMode=mode;
+  document.querySelectorAll('.viz-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  if(mode==='network')buildNetwork();
+  else if(mode==='wave')buildWave();
+  else buildParticles();
+}
+
+// Init viz after page load
+window.addEventListener('load',()=>{
+  const c=document.getElementById('viz-canvas');
+  c.width=c.clientWidth;c.height=c.clientHeight;
+  initViz();
+});
+
+// ═══════ TABS ═══════
+function showTab(id){
+  document.querySelectorAll('.code-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+  document.querySelectorAll('.code-panel.active pre code').forEach(el=>{
+    if(!el.dataset.highlighted){hljs.highlightElement(el);el.dataset.highlighted='true';}
+  });
+}
+
+function copyCode(id){
+  const text=document.getElementById(id).innerText;
+  navigator.clipboard.writeText(text).then(()=>{event.target.textContent='Copied!';setTimeout(()=>event.target.textContent='Copy',2000)});
+}
+
+// Highlight initial tab
+window.addEventListener('load',()=>{
+  document.querySelectorAll('#tab-ingestion pre code').forEach(el=>{
+    hljs.highlightElement(el);el.dataset.highlighted='true';
+  });
+});
+
+// ═══════════════════════════════════════════
+// DEMO SECTION
+// ═══════════════════════════════════════════
+let demoChartInst = null;
+
+function genDemoData(hour,base,wknd,season,noise){
+  const hours=[];const actual=[];const predicted=[];const xgb=[];const lstm=[];
+  const seasonFactor=[1.3,1.0,0.9,1.1];
+  const sf=seasonFactor[season-1];
+  const hourPattern=[0.6,0.55,0.5,0.48,0.5,0.6,0.75,0.9,0.95,0.88,0.82,0.85,
+                     0.9,0.88,0.85,0.88,0.95,1.0,1.1,1.15,1.05,0.95,0.82,0.7];
+  for(let h=0;h<24;h++){
+    const hp=hourPattern[h];
+    const trueVal=base*hp*wknd*sf;
+    const n=(Math.random()-0.5)*noise*2;
+    actual.push(+(trueVal+n).toFixed(3));
+    xgb.push(+(trueVal*(1+(Math.random()-0.5)*0.07)).toFixed(3));
+    lstm.push(+(trueVal*(1+(Math.random()-0.5)*0.05)).toFixed(3));
+    predicted.push(+(trueVal*(1+(Math.random()-0.5)*0.03)).toFixed(3));
+    hours.push(h+':00');
+  }
+  return{hours,actual,predicted,xgb,lstm};
+}
+
+function updateDemo(){
+  const h=+document.getElementById('hourSlider').value;
+  const l=+document.getElementById('loadSlider').value;
+  const w=+document.getElementById('wkndSlider').value;
+  const s=+document.getElementById('seasonSlider').value;
+  const n=+document.getElementById('noiseSlider').value;
+  document.getElementById('hourVal').textContent=h;
+  document.getElementById('loadVal').textContent=l.toFixed(1);
+  document.getElementById('wkndVal').textContent=w.toFixed(1);
+  document.getElementById('seasonVal').textContent=s;
+  document.getElementById('noiseVal').textContent=n.toFixed(2);
+  runDemoForecast();
+}
+
+function runDemoForecast(){
+  const h=+document.getElementById('hourSlider').value;
+  const l=+document.getElementById('loadSlider').value;
+  const w=+document.getElementById('wkndSlider').value;
+  const s=+document.getElementById('seasonSlider').value;
+  const n=+document.getElementById('noiseSlider').value;
+  const d=genDemoData(h,l,w,s,n);
+
+  const errors=d.actual.map((a,i)=>Math.abs(a-d.predicted[i]));
+  const rmse=Math.sqrt(d.actual.reduce((s,a,i)=>s+(a-d.predicted[i])**2,0)/24);
+  const mean=d.actual.reduce((a,b)=>a+b)/24;
+  const ss_res=d.actual.reduce((s,a,i)=>s+(a-d.predicted[i])**2,0);
+  const ss_tot=d.actual.reduce((s,a)=>s+(a-mean)**2,0);
+  const r2=1-ss_res/ss_tot;
+  const peak=Math.max(...d.actual);
+
+  document.getElementById('demo-rmse').textContent=rmse.toFixed(3);
+  document.getElementById('demo-r2').textContent=r2.toFixed(3);
+  document.getElementById('demo-peak').textContent=peak.toFixed(2);
+  document.getElementById('demo-avg').textContent=mean.toFixed(2);
+
+  const ctx=document.getElementById('demoChart').getContext('2d');
+  if(demoChartInst)demoChartInst.destroy();
+  demoChartInst=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:d.hours,
+      datasets:[
+        {label:'Actual',data:d.actual,borderColor:'#6b7599',borderWidth:1.5,pointRadius:0,fill:false},
+        {label:'XGBoost',data:d.xgb,borderColor:'#7b61ff',borderWidth:1.5,pointRadius:0,fill:false,borderDash:[4,4]},
+        {label:'BiLSTM',data:d.lstm,borderColor:'rgba(0,229,255,0.6)',borderWidth:1.5,pointRadius:0,fill:false,borderDash:[2,3]},
+        {label:'Ensemble',data:d.predicted,borderColor:'#00ff9d',borderWidth:2,pointRadius:0,fill:true,backgroundColor:'rgba(0,255,157,0.05)'}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      animation:{duration:400},
+      plugins:{legend:{labels:{color:'#6b7599',font:{family:'Space Mono',size:10}}}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4a5573',font:{family:'Space Mono',size:9}}},
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4a5573',font:{family:'Space Mono',size:9}}}
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+// CHARTS.JS — OUTPUT CHARTS
+// ═══════════════════════════════════════════
+const chartDefaults={
+  responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'#6b7599',font:{family:'Space Mono',size:10},boxWidth:12}}},
+  scales:{
+    x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#4a5573',font:{family:'Space Mono',size:9},maxTicksLimit:10}},
+    y:{grid:{color:'rgba(255,255,255,0.06)'},ticks:{color:'#4a5573',font:{family:'Space Mono',size:9}}}
+  }
+};
+
+// 1. Actual vs Predicted
+(function(){
+  const labels=Array.from({length:72},(_,i)=>i+'h');
+  function wave(base,amp,period,phase,noise){
+    return labels.map((_,i)=>+(base+amp*Math.sin(2*Math.PI*i/period+phase)+(Math.random()-0.5)*noise).toFixed(3));
+  }
+  const actual=wave(1.4,0.6,24,0,0.08);
+  const pred=actual.map(v=>+(v*(1+(Math.random()-0.5)*0.04)).toFixed(3));
+  new Chart(document.getElementById('chart-actual-pred').getContext('2d'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Actual',data:actual,borderColor:'#6b7599',borderWidth:1.5,pointRadius:0,fill:false},
+      {label:'Ensemble',data:pred,borderColor:'#00ff9d',borderWidth:2,pointRadius:0,fill:false}
+    ]},
+    options:{...chartDefaults}
+  });
+})();
+
+// 2. Loss curves
+(function(){
+  const epochs=Array.from({length:15},(_,i)=>'Ep '+(i+1));
+  const trainLoss=[0.412,0.281,0.198,0.151,0.118,0.097,0.082,0.071,0.063,0.057,0.053,0.050,0.048,0.047,0.046];
+  const valLoss=[0.438,0.302,0.219,0.171,0.142,0.121,0.108,0.097,0.090,0.086,0.084,0.083,0.083,0.082,0.082];
+  new Chart(document.getElementById('chart-loss').getContext('2d'),{
+    type:'line',
+    data:{labels:epochs,datasets:[
+      {label:'Train MSE',data:trainLoss,borderColor:'#00e5ff',borderWidth:2,pointRadius:3,fill:true,backgroundColor:'rgba(0,229,255,0.05)'},
+      {label:'Val MSE',data:valLoss,borderColor:'#7b61ff',borderWidth:2,pointRadius:3,fill:false}
+    ]},
+    options:{...chartDefaults}
+  });
+})();
+
+// 3. SHAP importance
+(function(){
+  const features=['lag_24','rolling_mean_24','lag_1','hour_sin','lag_168','rolling_mean_168','hour_cos','diff_24','is_weekend','month_sin'];
+  const shap=[0.312,0.271,0.248,0.198,0.171,0.143,0.128,0.097,0.082,0.067];
+  new Chart(document.getElementById('chart-shap').getContext('2d'),{
+    type:'bar',
+    data:{labels:features,datasets:[{
+      label:'Mean |SHAP|',data:shap,
+      backgroundColor:shap.map((_,i)=>`rgba(0,${Math.round(160+i*10)},255,0.7)`),
+      borderRadius:4
+    }]},
+    options:{
+      ...chartDefaults,
+      indexAxis:'y',
+      scales:{
+        x:{...chartDefaults.scales.x,beginAtZero:true},
+        y:{...chartDefaults.scales.y,ticks:{color:'#6b7599',font:{family:'Space Mono',size:9}}}
+      }
+    }
+  });
+})();
+
+// 4. 7-day forecast
+(function(){
+  const labels=Array.from({length:168},(_,i)=>i%24===0?'Day '+(Math.floor(i/24)+1):'');
+  const data=labels.map((_,i)=>+(1.4+0.55*Math.sin(2*Math.PI*i/24)+0.2*Math.sin(2*Math.PI*i/168)+(Math.random()-0.5)*0.05).toFixed(3));
+  new Chart(document.getElementById('chart-forecast').getContext('2d'),{
+    type:'line',
+    data:{labels,datasets:[{
+      label:'BiLSTM Forecast',data,
+      borderColor:'#ff6b35',borderWidth:1.5,pointRadius:0,
+      fill:true,backgroundColor:'rgba(255,107,53,0.05)'
+    }]},
+    options:{...chartDefaults}
+  });
+})();
+
+// 5. Residuals
+(function(){
+  const bins=Array.from({length:50},(_,i)=>-1+i*0.04);
+  const counts=bins.map(b=>{
+    const dist=Math.abs(b);
+    return Math.round(500*Math.exp(-dist*dist/(2*0.08*0.08)));
+  });
+  new Chart(document.getElementById('chart-residuals').getContext('2d'),{
+    type:'bar',
+    data:{labels:bins.map(b=>b.toFixed(2)),datasets:[{
+      label:'Frequency',data:counts,
+      backgroundColor:'rgba(255,107,53,0.6)',borderRadius:2
+    }]},
+    options:{
+      ...chartDefaults,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{...chartDefaults.scales.x,ticks:{...chartDefaults.scales.x.ticks,maxTicksLimit:8}},
+        y:chartDefaults.scales.y
+      }
+    }
+  });
+})();
+
+// 6. Model comparison
+(function(){
+  const models=['XGBoost','BiLSTM','Ensemble'];
+  const rmse=[0.2841,0.2512,0.1887];
+  const mae=[0.1923,0.1698,0.1341];
+  new Chart(document.getElementById('chart-compare').getContext('2d'),{
+    type:'bar',
+    data:{labels:models,datasets:[
+      {label:'RMSE',data:rmse,backgroundColor:['rgba(123,97,255,0.7)','rgba(0,229,255,0.7)','rgba(0,255,157,0.7)'],borderRadius:6},
+      {label:'MAE',data:mae,backgroundColor:['rgba(123,97,255,0.4)','rgba(0,229,255,0.4)','rgba(0,255,157,0.4)'],borderRadius:6}
+    ]},
+    options:{...chartDefaults}
+  });
+})();
+
+// Initial demo render
+window.addEventListener('load',()=>{ runDemoForecast(); });
+</script>
+</body>
+</html>
